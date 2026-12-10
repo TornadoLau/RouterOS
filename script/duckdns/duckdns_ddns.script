@@ -1,0 +1,20 @@
+#Public IP Check
+/tool/ fetch url="https://api.ipify.org/" mode=https dst-path=/temp/newIP.txt
+:delay 10s;
+
+#Check CurrentIP.txt exists
+:if ([:len [/file find name=/temp/currentIP.txt]] = 0 ) do={
+/tool fetch url="https://ipv4.icanhazip.com/" mode=https dst-path=/temp/currentIP.txt
+}
+
+#Compare IP
+:local currentIP [file get /temp/currentIP.txt contents];
+:local newIP [file get /temp/newIP.txt contents];
+
+:if ($newIP != currentIP) do={
+:log info message="New Public IP: $newIP"
+    /file set /temp/currentIP.txt contents=$newIP
+    /tool fetch mode=https url="https://www.duckdns.org/update?domains=l2140680201&token=72ae2b5f-0481-4800-91e6-fcc7dafee166&ip=$newIP" dst-path=/temp/duckdns.txt;
+    :local result [/file get /temp/duckdns.txt contents];
+    :log info "Duck DNS update result: $result";
+}
